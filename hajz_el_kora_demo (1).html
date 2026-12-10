@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#116b3a"><title>حاجز الكورة - نادي الأمل</title>
+<style>
+body{font-family:Arial;margin:0;background:#f2f7f3;color:#183126}header{background:#116b3a;color:white;padding:22px;border-radius:0 0 22px 22px}main{max-width:650px;margin:auto;padding:14px}.card{background:white;padding:16px;margin:12px 0;border:1px solid #dce8df;border-radius:15px}h1{margin:0 0 6px;font-size:23px}h2{font-size:18px;margin:0 0 12px}.tabs,.row{display:flex;gap:8px}.tabs button,.row button{flex:1}button{padding:12px;border:0;border-radius:10px;background:#e6f2e9;color:#116b3a;font-weight:bold}button.primary{background:#116b3a;color:white;width:100%;margin-top:14px}.active{background:#116b3a;color:white}label{display:block;margin:12px 0 5px;font-weight:bold;font-size:14px}input,select{width:100%;padding:12px;border:1px solid #cbd9cf;border-radius:9px;box-sizing:border-box;font-size:16px}.pitches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pitch{padding:12px 5px;border:1px solid #dce8df;border-radius:10px;text-align:center;background:#fff}.selected{border:2px solid #116b3a;background:#eaf6ed}.muted{font-size:12px;color:#66776c;line-height:1.7}.notice{background:#fff7df;padding:10px;border-radius:9px;font-size:12px;line-height:1.7}.booking{border:1px solid #dce8df;border-radius:10px;padding:11px;margin:8px 0}.hidden{display:none}footer{text-align:center;font-size:11px;color:#66776c;padding:16px}
+</style>
+<header><h1>⚽ حاجز الكورة</h1><div>برنامج نادي الأمل للتنمية الشبابية</div></header>
+<main>
+<div class="tabs"><button id="ct" class="active" onclick="tab('c')">حجز ملعب</button><button id="at" onclick="tab('a')">الإدارة</button></div>
+<section id="c">
+<div class="card"><h2>اختار الملعب</h2><div class="pitches" id="pitches"></div>
+<label>تاريخ الحجز</label><input type="date" id="date">
+<label>موعد الحجز</label><select id="time"><option>16:00</option><option>17:00</option><option>18:00</option><option>19:00</option><option>20:00</option><option>21:00</option><option>22:00</option></select>
+<label>اسمك</label><input id="name" placeholder="اكتب اسمك">
+<label>رقم الموبايل</label><input id="phone" placeholder="01xxxxxxxxx" inputmode="tel">
+<div class="notice" style="margin-top:12px">الدفع بتحويل InstaPay يدويًا. أضف بيانات التحويل لاحقًا. الحجز يظل قيد المراجعة حتى تأكيد الإدارة.</div>
+<button class="primary" onclick="book()">إرسال طلب الحجز</button></div>
+<div class="card"><h2>طلبات الحجز على هذا الجهاز</h2><div id="mine" class="muted"></div></div>
+</section>
+<section id="a" class="hidden">
+<div class="card" id="login"><h2>دخول الإدارة</h2><div class="muted">رمز تجريبي للمعاينة فقط: 1234. غير آمن للاستخدام الحقيقي.</div><label>الرمز</label><input id="pin" type="password"><button class="primary" onclick="adminLogin()">دخول</button></div>
+<div id="panel" class="hidden">
+<div class="card"><h2>إعدادات الملاعب</h2><div class="muted">الأسعار بالجنيه لكل ساعة ويمكن تعديلها لاحقًا.</div><div id="priceFields"></div><label>بيانات InstaPay للنادي</label><input id="insta" placeholder="أضف الرقم لاحقًا"><button class="primary" onclick="saveSettings()">حفظ الإعدادات</button></div>
+<div class="card"><h2>طلبات الحجز</h2><div id="all"></div></div><button onclick="logout()">تسجيل خروج الإدارة</button>
+</div></section>
+</main><footer>نسخة تجريبية محلية — البيانات محفوظة على هذا الجهاز فقط</footer>
+<script>
+const ps=['الملعب الأول','الملعب الثاني','الملعب الثالث'];let chosen=ps[0],data=JSON.parse(localStorage.getItem('amalBookings')||'[]'),prices=JSON.parse(localStorage.getItem('amalPrices')||'[0,0,0]'),insta=localStorage.getItem('amalInsta')||'';
+const $=id=>document.getElementById(id);$('date').min=new Date().toISOString().slice(0,10);$('date').value=new Date(Date.now()+86400000).toISOString().slice(0,10);
+function tab(t){$('c').classList.toggle('hidden',t!=='c');$('a').classList.toggle('hidden',t!=='a');$('ct').classList.toggle('active',t==='c');$('at').classList.toggle('active',t==='a')}
+function drawP(){ $('pitches').innerHTML=ps.map((p,i)=>`<div class="pitch ${p===chosen?'selected':''}" onclick="chosen='${p}';drawP()"><b>⚽ ${p}</b><div class="muted">${prices[i]?prices[i]+' جنيه/ساعة':'السعر لاحقًا'}</div></div>`).join('') }
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function draw(){ $('mine').innerHTML=data.length?data.map(b=>`<div class="booking"><b>${b.pitch} — ${b.date} — ${b.time}</b><div class="muted">${b.status} | ${b.payment}</div></div>`).join(''):'لا توجد حجوزات حتى الآن';$('all').innerHTML=data.length?data.map(b=>`<div class="booking"><b>${b.pitch} — ${b.date} — ${b.time}</b><div class="muted">${safe(b.name)} | ${safe(b.phone)} | ${b.price?b.price+' جنيه':'السعر غير محدد'}</div><div class="muted">${b.status}</div><div class="row"><button onclick="update(${b.id},'مؤكد')">تأكيد</button><button onclick="update(${b.id},'مرفوض')">رفض</button></div></div>`).join(''):'لا توجد طلبات'}
+function book(){let date=$('date').value,time=$('time').value,name=$('name').value.trim(),phone=$('phone').value.trim();if(!date||!name||!phone){alert('اكتب الاسم ورقم الموبايل وحدد التاريخ');return}if(data.some(b=>b.pitch===chosen&&b.date===date&&b.time===time&&b.status!=='مرفوض')){alert('الموعد عليه طلب حجز بالفعل');return}data.unshift({id:Date.now(),pitch:chosen,date,time,name,phone,status:'قيد المراجعة',payment:'بانتظار التحويل',price:prices[ps.indexOf(chosen)]||0});localStorage.setItem('amalBookings',JSON.stringify(data));draw();alert('تم تسجيل طلب الحجز على هذا الجهاز. الحجز غير مؤكد حتى مراجعة الإدارة.')}
+function adminLogin(){if($('pin').value==='1234'){$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('priceFields').innerHTML=ps.map((p,i)=>`<label>${p} — جنيه/ساعة</label><input type="number" min="0" id="pr${i}" value="${prices[i]}">`).join('');$('insta').value=insta;draw()}else alert('الرمز غير صحيح')}
+function saveSettings(){prices=ps.map((_,i)=>Math.max(0,Number($('pr'+i).value)||0));insta=$('insta').value;localStorage.setItem('amalPrices',JSON.stringify(prices));localStorage.setItem('amalInsta',insta);drawP();alert('تم الحفظ على هذا الجهاز')}
+function update(id,status){data=data.map(b=>b.id===id?{...b,status}:b);localStorage.setItem('amalBookings',JSON.stringify(data));draw()}
+function logout(){$('panel').classList.add('hidden');$('login').classList.remove('hidden');$('pin').value=''}
+drawP();draw();
+</script></html>
